@@ -1,0 +1,17 @@
+name: Fix
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed -i 's|http:[/][/]||g' .github/workflows/build.yml
+          git config user.name fix
+          git config user.email fix@fix.com
+          git add -A
+          git commit -m fix
+          git push
+          
