@@ -1,7 +1,3 @@
-name: Build APK
-on: [push, workflow_dispatch]كده انت في التعديل الصح ✅
-
-انسخ الكود اللي جاي ده من أول `name: Build APK` لآخره، وارجع هنا دوس دوسة طويلة على الكود واختار *تحديد الكل* وبعدين *لصق*، وبعدين *Commit changes* مرتين.
 
 name: Build APK
 on: [push, workflow_dispatch]
