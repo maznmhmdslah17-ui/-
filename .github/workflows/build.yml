@@ -1,5 +1,237 @@
 name: Build APK
+on: [push, workflow_dispatch]كده انت في التعديل الصح ✅
+
+انسخ الكود اللي جاي ده من أول `name: Build APK` لآخره، وارجع هنا دوس دوسة طويلة على الكود واختار *تحديد الكل* وبعدين *لصق*، وبعدين *Commit changes* مرتين.
+
+name: Build APK
 on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Create project
+        run: |
+          mkdir -p app/src/main/java/com/mizo/keyboard app/src/main/res/xml app/src/main/res/values app/src/main/res/drawable-nodpi
+          convert http://IMG-20260929-WA0024.jpg -resize 512x512^ -gravity north -extent 512x512 app/src/main/res/drawable-nodpi/icon.jpg || cp http://IMG-20260929-WA0024.jpg app/src/main/res/drawable-nodpi/icon.jpg
+          cat > http://settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          http://rootProject.name = "MizoKeyboard"
+          include ':app'
+          EOF
+          cat > http://build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.mizo.keyboard'
+              compileSdk 34
+              defaultConfig { applicationId 'com.mizo.keyboard'; minSdk 24; targetSdk 34; versionCode 2; versionName '2.0' }
+              compileOptions { sourceCompatibility http://JavaVersion.VERSION_17; targetCompatibility http://JavaVersion.VERSION_17 }
+          }
+          EOF
+          cat > app/src/main/res/values/strings.xml <<'EOF'
+          <resources><string name="app_name">مـآزنـ༈ آؤُكُـ༈ۖآآآ</string></resources>
+          EOF
+          cat > app/src/main/res/xml/method.xml <<'EOF'
+          <input-method xmlns:android="http://schemas.android.com/apk/res/android">
+              <subtype android:label="Arabic" android:imeSubtypeLocale="ar" android:imeSubtypeMode="keyboard"/>
+              <subtype android:label="English" android:imeSubtypeLocale="en" android:imeSubtypeMode="keyboard"/>
+          </input-method>
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application android:label="@string/app_name" android:icon="@drawable/icon" android:roundIcon="@drawable/icon" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+                  </activity>
+                  <service android:name=".KeyboardService" android:label="@string/app_name" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true">
+                      <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+                      <meta-data android:name="android.view.im" android:resource="@xml/method"/>
+                  </service>
+              </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/mizo/keyboard/MainActivity.java <<'EOF'
+          package http://com.mizo.keyboard;
+          import http://android.app.Activity; import http://android.content.Intent; import http://android.graphics.Color; import http://android.os.Bundle; import http://android.provider.Settings; import http://android.view.inputmethod.InputMethodManager; import http://android.widget._;
+          public class MainActivity extends Activity {
+              protected void onCreate(Bundle b){ http://super.onCreate(b);
+                  LinearLayout l=new LinearLayout(this); http://l.setOrientation(LinearLayout.VERTICAL); http://l.setPadding(50,80,50,50); http://l.setBackgroundColor(Color.BLACK);
+                  TextView t=new TextView(this); http://t.setText("🔥 مـآزنـ༈ آؤُكُـ༈ۖآآآ 🔥"); http://t.setTextSize(26); http://t.setTextColor(Color.RED); http://l.addView(t);
+                  Button b1=new Button(this); http://b1.setText("1 - تفعيل الكيبورد"); http://b1.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))); http://l.addView(b1);
+                  Button b2=new Button(this); http://b2.setText("2 - اختيار الكيبورد"); http://b2.setOnClickListener(v->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker()); http://l.addView(b2);
+                  setContentView(l);
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/mizo/keyboard/KeyboardService.java <<'EOF'
+          package http://com.mizo.keyboard;
+          import http://android.graphics._; import http://android.graphics.drawable._; import http://android.inputmethodservice.InputMethodService; import http://android.view._; import http://android.view.inputmethod.InputConnection; import http://android.widget.*;
+          public class KeyboardService extends InputMethodService {
+              boolean arabic=true; LinearLayout root;
+              String[][] ar={{"ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج"},{"ش","س","ي","ب","ل","ا","ت","ن","م","ك"},{"ئ","ء","ؤ","ر","لا","ى","ة","و","ز","ظ"}};
+              String[][] en={{"q","w","e","r","t","y","u","i","o","p"},{"a","s","d","f","g","h","j","k","l"},{"z","x","c","v","b","n","m",".",","}};
+              String[] emoji={"🔥","😂","❤️","😎","👑","💀","🖤","✨","📿","➣"};
+              public View onCreateInputView(){ root=new LinearLayout(this); http://root.setOrientation(LinearLayout.VERTICAL);
+                  GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{Color.rgb(45,0,0),Color.BLACK,Color.rgb(70,0,0)}); http://root.setBackground(bg);
+                  http://root.setPadding(10,6,10,12); build(); return root; }
+              void build(){ http://root.removeAllViews();
+                  TextView title=new TextView(this); http://title.setText("🔥 مـآزنـ༈ آؤُكُـ༈ۖآآآ 🔥"); http://title.setTextColor(Color.rgb(255,60,60));
+                  http://title.setShadowLayer(18,0,0,Color.RED); http://title.setGravity(Gravity.CENTER); http://title.setTextSize(20); http://title.setTypeface(Typeface.DEFAULT_BOLD); http://title.setPadding(0,10,0,4); http://root.addView(title);
+                  LinearLayout erow=new LinearLayout(this); for(String e:emoji) http://erow.addView(key(e,e,1)); http://root.addView(erow);
+                  String[][] rows=arabic?ar:en;
+                  for(String[] row:rows){ LinearLayout line=new LinearLayout(this); for(String k:row) http://line.addView(key(k,k,1)); http://root.addView(line); }
+                  LinearLayout line=new LinearLayout(this);
+                  Button lang=key(arabic?"EN":"عربي",null,2); http://lang.setOnClickListener(v->{arabic=!arabic; build();}); http://line.addView(lang);
+                  http://line.addView(key("༈ مـآزنـ ༈"," ",5));
+                  Button del=key("⌫",null,2); http://del.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection(); if(ic!=null) http://ic.deleteSurroundingText(1,0);}); http://line.addView(del);
+                  Button enter=key("⏎",null,2); http://enter.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection(); if(ic!=null) http://ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_ENTER));}); http://line.addView(enter);
+                  http://root.addView(line);
+              }
+              Button key(String label,String commit,float weight){ Button b=new Button(this); http://b.setText(label); http://b.setTextSize(18); http://b.setAllCaps(false); http://b.setTextColor(Color.WHITE);
+                  http://b.setShadowLayer(10,0,0,Color.RED); http://b.setPadding(0,0,0,0);
+                  GradientDrawable normal=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{Color.rgb(55,10,10),Color.rgb(15,15,15)});
+                  http://normal.setCornerRadius(26); http://normal.setStroke(3,Color.rgb(220,0,0));
+                  GradientDrawable pressed=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{Color.RED,Color.rgb(120,0,0)});
+                  http://pressed.setCornerRadius(26); http://pressed.setStroke(3,Color.rgb(255,120,120));
+                  StateListDrawable states=new StateListDrawable(); http://states.addState(new int[]{android.R.attr.state_pressed},pressed); http://states.addState(new int[]{},normal); http://b.setBackground(states);
+                  http://LinearLayout.LayoutParams p=new http://LinearLayout.LayoutParams(0,128,weight); http://p.setMargins(4,4,4,4); http://b.setLayoutParams(p);
+                  if(commit!=null) http://b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection(); if(ic!=null) http://ic.commitText(commit,1);});
+                  return b; }
+          }
+          EOF
+      - name: Build
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MizoKeyboard-APK
+          path: app/build/outputs/apk/debug/app-debug.apkكده انت في التعديل الصح ✅
+
+انسخ الكود اللي جاي ده من أول `name: Build APK` لآخره، وارجع هنا دوس دوسة طويلة على الكود واختار *تحديد الكل* وبعدين *لصق*، وبعدين *Commit changes* مرتين.
+
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Create project
+        run: |
+          mkdir -p app/src/main/java/com/mizo/keyboard app/src/main/res/xml app/src/main/res/values app/src/main/res/drawable-nodpi
+          convert http://IMG-20260929-WA0024.jpg -resize 512x512^ -gravity north -extent 512x512 app/src/main/res/drawable-nodpi/icon.jpg || cp http://IMG-20260929-WA0024.jpg app/src/main/res/drawable-nodpi/icon.jpg
+          cat > http://settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          http://rootProject.name = "MizoKeyboard"
+          include ':app'
+          EOF
+          cat > http://build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.mizo.keyboard'
+              compileSdk 34
+              defaultConfig { applicationId 'com.mizo.keyboard'; minSdk 24; targetSdk 34; versionCode 2; versionName '2.0' }
+              compileOptions { sourceCompatibility http://JavaVersion.VERSION_17; targetCompatibility http://JavaVersion.VERSION_17 }
+          }
+          EOF
+          cat > app/src/main/res/values/strings.xml <<'EOF'
+          <resources><string name="app_name">مـآزنـ༈ آؤُكُـ༈ۖآآآ</string></resources>
+          EOF
+          cat > app/src/main/res/xml/method.xml <<'EOF'
+          <input-method xmlns:android="http://schemas.android.com/apk/res/android">
+              <subtype android:label="Arabic" android:imeSubtypeLocale="ar" android:imeSubtypeMode="keyboard"/>
+              <subtype android:label="English" android:imeSubtypeLocale="en" android:imeSubtypeMode="keyboard"/>
+          </input-method>
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application android:label="@string/app_name" android:icon="@drawable/icon" android:roundIcon="@drawable/icon" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+                  </activity>
+                  <service android:name=".KeyboardService" android:label="@string/app_name" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true">
+                      <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+                      <meta-data android:name="android.view.im" android:resource="@xml/method"/>
+                  </service>
+              </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/mizo/keyboard/MainActivity.java <<'EOF'
+          package http://com.mizo.keyboard;
+          import http://android.app.Activity; import http://android.content.Intent; import http://android.graphics.Color; import http://android.os.Bundle; import http://android.provider.Settings; import http://android.view.inputmethod.InputMethodManager; import http://android.widget._;
+          public class MainActivity extends Activity {
+              protected void onCreate(Bundle b){ http://super.onCreate(b);
+                  LinearLayout l=new LinearLayout(this); http://l.setOrientation(LinearLayout.VERTICAL); http://l.setPadding(50,80,50,50); http://l.setBackgroundColor(Color.BLACK);
+                  TextView t=new TextView(this); http://t.setText("🔥 مـآزنـ༈ آؤُكُـ༈ۖآآآ 🔥"); http://t.setTextSize(26); http://t.setTextColor(Color.RED); http://l.addView(t);
+                  Button b1=new Button(this); http://b1.setText("1 - تفعيل الكيبورد"); http://b1.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))); http://l.addView(b1);
+                  Button b2=new Button(this); http://b2.setText("2 - اختيار الكيبورد"); http://b2.setOnClickListener(v->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker()); http://l.addView(b2);
+                  setContentView(l);
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/mizo/keyboard/KeyboardService.java <<'EOF'
+          package http://com.mizo.keyboard;
+          import http://android.graphics._; import http://android.graphics.drawable._; import http://android.inputmethodservice.InputMethodService; import http://android.view._; import http://android.view.inputmethod.InputConnection; import http://android.widget.*;
+          public class KeyboardService extends InputMethodService {
+              boolean arabic=true; LinearLayout root;
+              String[][] ar={{"ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج"},{"ش","س","ي","ب","ل","ا","ت","ن","م","ك"},{"ئ","ء","ؤ","ر","لا","ى","ة","و","ز","ظ"}};
+              String[][] en={{"q","w","e","r","t","y","u","i","o","p"},{"a","s","d","f","g","h","j","k","l"},{"z","x","c","v","b","n","m",".",","}};
+              String[] emoji={"🔥","😂","❤️","😎","👑","💀","🖤","✨","📿","➣"};
+              public View onCreateInputView(){ root=new LinearLayout(this); http://root.setOrientation(LinearLayout.VERTICAL);
+                  GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{Color.rgb(45,0,0),Color.BLACK,Color.rgb(70,0,0)}); http://root.setBackground(bg);
+                  http://root.setPadding(10,6,10,12); build(); return root; }
+              void build(){ http://root.removeAllViews();
+                  TextView title=new TextView(this); http://title.setText("🔥 مـآزنـ༈ آؤُكُـ༈ۖآآآ 🔥"); http://title.setTextColor(Color.rgb(255,60,60));
+                  http://title.setShadowLayer(18,0,0,Color.RED); http://title.setGravity(Gravity.CENTER); http://title.setTextSize(20); http://title.setTypeface(Typeface.DEFAULT_BOLD); http://title.setPadding(0,10,0,4); http://root.addView(title);
+                  LinearLayout erow=new LinearLayout(this); for(String e:emoji) http://erow.addView(key(e,e,1)); http://root.addView(erow);
+                  String[][] rows=arabic?ar:en;
+                  for(String[] row:rows){ LinearLayout line=new LinearLayout(this); for(String k:row) http://line.addView(key(k,k,1)); http://root.addView(line); }
+                  LinearLayout line=new LinearLayout(this);
+                  Button lang=key(arabic?"EN":"عربي",null,2); http://lang.setOnClickListener(v->{arabic=!arabic; build();}); http://line.addView(lang);
+                  http://line.addView(key("༈ مـآزنـ ༈"," ",5));
+                  Button del=key("⌫",null,2); http://del.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection(); if(ic!=null) http://ic.deleteSurroundingText(1,0);}); http://line.addView(del);
+                  Button enter=key("⏎",null,2); http://enter.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection(); if(ic!=null) http://ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_ENTER));}); http://line.addView(enter);
+                  http://root.addView(line);
+              }
+              Button key(String label,String commit,float weight){ Button b=new Button(this); http://b.setText(label); http://b.setTextSize(18); http://b.setAllCaps(false); http://b.setTextColor(Color.WHITE);
+                  http://b.setShadowLayer(10,0,0,Color.RED); http://b.setPadding(0,0,0,0);
+                  GradientDrawable normal=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{Color.rgb(55,10,10),Color.rgb(15,15,15)});
+                  http://normal.setCornerRadius(26); http://normal.setStroke(3,Color.rgb(220,0,0));
+                  GradientDrawable pressed=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{Color.RED,Color.rgb(120,0,0)});
+                  http://pressed.setCornerRadius(26); http://pressed.setStroke(3,Color.rgb(255,120,120));
+                  StateListDrawable states=new StateListDrawable(); http://states.addState(new int[]{android.R.attr.state_pressed},pressed); http://states.addState(new int[]{},normal); http://b.setBackground(states);
+                  http://LinearLayout.LayoutParams p=new http://LinearLayout.LayoutParams(0,128,weight); http://p.setMargins(4,4,4,4); http://b.setLayoutParams(p);
+                  if(commit!=null) http://b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection(); if(ic!=null) http://ic.commitText(commit,1);});
+                  return b; }
+          }
+          EOF
+      - name: Build
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MizoKeyboard-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
 jobs:
   build:
     runs-on: ubuntu-latest
